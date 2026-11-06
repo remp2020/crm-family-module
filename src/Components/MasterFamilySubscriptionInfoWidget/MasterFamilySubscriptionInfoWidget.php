@@ -7,6 +7,7 @@ use Crm\ApplicationModule\Models\NowTrait;
 use Crm\ApplicationModule\Models\Snippet\SnippetRenderer;
 use Crm\ApplicationModule\Models\Widget\BaseLazyWidget;
 use Crm\ApplicationModule\Models\Widget\LazyWidgetManager;
+use Crm\ApplicationModule\Models\Widget\PublicWidget;
 use Crm\ApplicationModule\Repositories\SnippetsRepository;
 use Crm\FamilyModule\Models\DonateSubscription;
 use Crm\FamilyModule\Repositories\FamilyRequestsRepository;
@@ -19,6 +20,7 @@ use Nette\Application\Attributes\Persistent;
 use Nette\Application\LinkGenerator;
 use Nette\Localization\Translator;
 
+#[PublicWidget]
 class MasterFamilySubscriptionInfoWidget extends BaseLazyWidget
 {
     use NowTrait;
