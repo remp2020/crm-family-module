@@ -18,6 +18,7 @@ use Crm\UsersModule\Repositories\UsersRepository;
 use DateTime;
 use Nette\Application\Attributes\Persistent;
 use Nette\Application\LinkGenerator;
+use Nette\Database\Table\ActiveRow;
 use Nette\Localization\Translator;
 
 #[PublicWidget]
@@ -136,6 +137,12 @@ class MasterFamilySubscriptionInfoWidget extends BaseLazyWidget
 
     public function handleActivateSubscription(): void
     {
+        $familyRequestCode = (string) $this->getPresenter()->getParameter('familyRequestCode');
+        $familyRequest = $this->familyRequestsRepository->findByCode($familyRequestCode);
+        if (!$familyRequest || !$this->canManageFamilyRequest($familyRequest)) {
+            return;
+        }
+
         $user = $this->usersRepository->getByEmail($this->getPresenter()->getParameter('email'));
         if (!$user || $this->unclaimedUser->isUnclaimedUser($user)) {
             $message = $this->translator->translate('family.components.master_family_subscription_info.modal.error.not_registered');
@@ -166,11 +173,6 @@ class MasterFamilySubscriptionInfoWidget extends BaseLazyWidget
             ]);
         }
 
-        $familyRequest = $this->familyRequestsRepository->findByCode($this->getPresenter()->getParameter('familyRequestCode'));
-        if (!$familyRequest) {
-            return;
-        }
-
         $donateResponse = $this->donateSubscription->connectFamilyUser($user, $familyRequest);
         if ($donateResponse === DonateSubscription::ERROR_REQUEST_WRONG_STATUS) {
             $this->getPresenter()->sendJson([
@@ -185,7 +187,7 @@ class MasterFamilySubscriptionInfoWidget extends BaseLazyWidget
     public function handleDeactivateSubscription($requestId): void
     {
         $familyRequest = $this->familyRequestsRepository->find($requestId);
-        if (!$familyRequest) {
+        if (!$familyRequest || !$this->canManageFamilyRequest($familyRequest)) {
             return;
         }
 
@@ -197,8 +199,9 @@ class MasterFamilySubscriptionInfoWidget extends BaseLazyWidget
 
     public function handleSaveNote(): void
     {
-        $familyRequest = $this->familyRequestsRepository->findByCode($this->getPresenter()->getParameter('familyRequestCode'));
-        if (!$familyRequest) {
+        $familyRequestCode = (string) $this->getPresenter()->getParameter('familyRequestCode');
+        $familyRequest = $this->familyRequestsRepository->findByCode($familyRequestCode);
+        if (!$familyRequest || !$this->canManageFamilyRequest($familyRequest)) {
             $this->getPresenter()->sendJson([
                 'status' => 'error',
             ]);
@@ -219,5 +222,20 @@ class MasterFamilySubscriptionInfoWidget extends BaseLazyWidget
     public function setActivationEmailSnippet(string $snippetIdentifier): void
     {
         $this->activationEmailSnippetIdentifier = $snippetIdentifier;
+    }
+
+    /**
+     * Admin can manage any family request, frontend user only requests of their own master subscription.
+     */
+    private function canManageFamilyRequest(ActiveRow $familyRequest): bool
+    {
+        $presenter = $this->getPresenter();
+        if ($presenter instanceof AdminPresenter) { // admin presenter checks for admin role
+            return true;
+        }
+
+        $user = $presenter->getUser();
+        return $user->isLoggedIn()
+            && (int) $user->getId() === (int) $familyRequest->master_user_id;
     }
 }
