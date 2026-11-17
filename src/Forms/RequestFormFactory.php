@@ -84,7 +84,8 @@ class RequestFormFactory
         $manualSubscription = $form->addSelect('manual_subscription', 'payments.form.payment.manual_subscription.label', [
             self::MANUAL_SUBSCRIPTION_START => $this->translator->translate('payments.form.payment.manual_subscription.start'),
             self::MANUAL_SUBSCRIPTION_START_END => $this->translator->translate('payments.form.payment.manual_subscription.start_end'),
-        ])->setPrompt('payments.form.payment.manual_subscription.prompt');
+        ])->setPrompt('payments.form.payment.manual_subscription.prompt')
+            ->setDefaultValue(self::MANUAL_SUBSCRIPTION_START);
 
         $manualSubscription->addCondition(Form::EQUAL, self::MANUAL_SUBSCRIPTION_START)->toggle('subscription-start-at');
         $manualSubscription->addCondition(Form::EQUAL, self::MANUAL_SUBSCRIPTION_START_END)->toggle('subscription-start-at');
